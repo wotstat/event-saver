@@ -65,6 +65,8 @@ export interface OnRaccoonRaidReward extends HangarEvent {
   /** @minimum 0 */
   primaryDurationSeconds: number
 
+  isRecipe?: boolean | 'unknown'
+
   /** One ingredient per slot, in the same order as raw.slots, preserving repetitions. */
   slots: [RaccoonRaidSlot, RaccoonRaidSlot, RaccoonRaidSlot]
 

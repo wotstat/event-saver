@@ -3196,6 +3196,17 @@
           "description": "версия игры",
           "type": "string"
         },
+        "isRecipe": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "const": "unknown",
+              "type": "string"
+            }
+          ]
+        },
         "lastBattleAgo": {
           "description": "сколько времени назад начался прошлый бой",
           "type": "number"

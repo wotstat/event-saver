@@ -35,6 +35,7 @@ export default function process(event: unknown) {
     startTime: startedAt.replace('T', ' ').slice(0, -1),
     durationSeconds: event.durationSeconds,
     primaryDurationSeconds: event.primaryDurationSeconds,
+    isRecipe: String(event.isRecipe ?? 'unknown'),
 
     'ingredients.kind': ingredients.map(ingredient => ingredient.kind),
     'ingredients.tag': ingredients.map(ingredient => ingredient.tag),
