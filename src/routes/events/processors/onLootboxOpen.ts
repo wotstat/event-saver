@@ -2,13 +2,28 @@ import { insertNow } from '../insert'
 import { now, unwrapHangarEvent } from './utils'
 
 import { isValidEvent, onLootboxOpenSchema } from '@/types/validator'
+import { modVersionCompare, modVersionParse } from '@/utils/modVersion'
 import { uuid } from '@/utils/uuid'
 import { logger } from '@/logger'
 
+const lootboxCountFixVersion = modVersionParse('1.6.5.2')
 
 export default function process(e: unknown) {
 
   if (!isValidEvent(onLootboxOpenSchema, e)) return
+
+  //=============================
+  // фикс лутбоксов Лесты с 1.47, когда убрали выпадение -1 лутбокса
+  let lootboxes = e.parsed.lootboxesTokens
+  if (e.region === 'RU' && modVersionCompare(e.modVersion, lootboxCountFixVersion) === -1) {
+    lootboxes = lootboxes
+      .map((lootbox): typeof lootbox => {
+        const [tag, count] = lootbox
+        return tag === e.containerTag ? [tag, count - 1] : lootbox
+      })
+      .filter(([tag, count]) => tag !== e.containerTag || count > 0)
+  }
+  //=============================
 
   let raw = {}
 
@@ -67,8 +82,8 @@ export default function process(e: unknown) {
     'equip.tag': e.parsed.equip.map(([tag, count]) => tag),
     'equip.count': e.parsed.equip.map(([tag, count]) => count),
 
-    'lootboxes.tag': e.parsed.lootboxesTokens.map(([tag, count]) => tag),
-    'lootboxes.count': e.parsed.lootboxesTokens.map(([tag, count]) => count),
+    'lootboxes.tag': lootboxes.map(([tag]) => tag),
+    'lootboxes.count': lootboxes.map(([, count]) => count),
 
     'bonus.tag': e.parsed.bonusTokens.map(([tag, count]) => tag),
     'bonus.count': e.parsed.bonusTokens.map(([tag, count]) => count),
