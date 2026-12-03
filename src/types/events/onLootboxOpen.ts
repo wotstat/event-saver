@@ -1,7 +1,46 @@
 import type { LegacyHangarEvent } from '../utils/event'
 import type { UInt8, UInt16 } from '../utils/primitives'
 
-export interface OnLootboxOpen extends LegacyHangarEvent {
+/** @asType integer
+ * @minimum 1
+ * @maximum 65535
+ */
+type LootboxStage = number
+
+/** @asType integer
+ * @minimum 0
+ * @maximum 4294967295
+ */
+type GuaranteeFrequency = number
+
+/** @asType integer
+ * @minimum 0
+ * @maximum 4294967295
+ */
+type GuaranteeAttempts = number
+
+/** Context of an opening, captured before rewards update the account state. */
+export interface LootboxOpeningContext {
+  /** Omitted by legacy clients; never infer context from the rewarded items. */
+  openingContextVersion?: 1
+  /** One-based stage. Null/omitted means unknown, not stage 1. */
+  lootboxStage?: LootboxStage | null
+  /** A threshold opening is not proof that its reward was forced. */
+  guaranteeState?: 'unknown' | 'not_reached' | 'threshold' | 'not_applicable'
+  guaranteeLimitName?: string | null
+  /** Zero explicitly denotes a group without a guarantee. */
+  guaranteeFrequency?: GuaranteeFrequency | null
+  guaranteeAttemptsBefore?: GuaranteeAttempts | null
+  /** Only a single opening has unambiguous per-reward context in version 1. */
+  contextStatus?: 'single' | 'batch' | 'unknown'
+  /** Whether raw token counts are inventory deltas or already awarded amounts. */
+  tokenCountMode?: 'net' | 'reward'
+  /** Current stage's primary reward pool affected by the guarantee, not rewards won. */
+  guaranteeVehicleTags?: string[]
+  guaranteeLootboxTags?: string[]
+}
+
+export interface OnLootboxOpen extends LegacyHangarEvent, LootboxOpeningContext {
   containerTag: string,
   openByTag: string,
   isOpenSuccess: boolean,

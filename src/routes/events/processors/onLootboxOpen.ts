@@ -1,5 +1,6 @@
 import { insertNow } from '../insert'
 import { now, unwrapHangarEvent } from './utils'
+import { unwrapLootboxContext } from './lootboxContext'
 
 import { isValidEvent, onLootboxOpenSchema } from '@/types/validator'
 import { uuid } from '@/utils/uuid'
@@ -24,6 +25,7 @@ export default function process(e: unknown) {
     isOpenSuccess: e.isOpenSuccess,
     openCount: e.openCount,
     openGroup: e.openGroup,
+    ...unwrapLootboxContext(e),
 
     credits: e.parsed.credits,
     gold: e.parsed.gold,

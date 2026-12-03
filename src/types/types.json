@@ -2439,6 +2439,15 @@
         "containerTag": {
           "type": "string"
         },
+        "contextStatus": {
+          "description": "Only a single opening has unambiguous per-reward context in version 1.",
+          "enum": [
+            "single",
+            "batch",
+            "unknown"
+          ],
+          "type": "string"
+        },
         "eventName": {
           "description": "название ивента",
           "type": "string"
@@ -2446,6 +2455,60 @@
         "gameVersion": {
           "description": "версия игры",
           "type": "string"
+        },
+        "guaranteeAttemptsBefore": {
+          "anyOf": [
+            {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "guaranteeFrequency": {
+          "anyOf": [
+            {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Zero explicitly denotes a group without a guarantee."
+        },
+        "guaranteeLimitName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "guaranteeLootboxTags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "guaranteeState": {
+          "description": "A threshold opening is not proof that its reward was forced.",
+          "enum": [
+            "unknown",
+            "not_reached",
+            "threshold",
+            "not_applicable"
+          ],
+          "type": "string"
+        },
+        "guaranteeVehicleTags": {
+          "description": "Current stage's primary reward pool affected by the guarantee, not rewards won.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "isOpenSuccess": {
           "type": "boolean"
@@ -2484,6 +2547,19 @@
           "description": "время события у игрока",
           "type": "string"
         },
+        "lootboxStage": {
+          "anyOf": [
+            {
+              "maximum": 65535,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One-based stage. Null/omitted means unknown, not stage 1."
+        },
         "modVersion": {
           "description": "версия мода",
           "type": "string"
@@ -2497,6 +2573,11 @@
         },
         "openGroup": {
           "type": "string"
+        },
+        "openingContextVersion": {
+          "const": 1,
+          "description": "Omitted by legacy clients; never infer context from the rewarded items.",
+          "type": "number"
         },
         "parsed": {
           "properties": {
@@ -2985,6 +3066,14 @@
         "sessionStartAgo": {
           "description": "Секунд с начала сессии",
           "type": "number"
+        },
+        "tokenCountMode": {
+          "description": "Whether raw token counts are inventory deltas or already awarded amounts.",
+          "enum": [
+            "net",
+            "reward"
+          ],
+          "type": "string"
         },
         "totalShots": {
           "description": "Количество выстрелов",
