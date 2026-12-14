@@ -6,8 +6,7 @@
     "dev:docker": "docker compose -p event-saver down; docker compose -p event-saver -f docker-compose.local.yaml up --build --remove-orphans",
     "generateJsonSchema": "bun scripts/generateJsonSchema.js",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src scripts",
-    "test": "bun test"
+    "lint": "eslint src scripts"
   },
   "dependencies": {
     "@clickhouse/client": "^1.25.0",

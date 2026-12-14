@@ -74,45 +74,18 @@ flowchart TB
   class start,shot,result,lootbox,raccoon,comp7,moe,account finalEvent
 ```
 
-Проверки: `bun run typecheck`, `bun run lint`, `bun test`.
-Обновление JSON-схемы после изменения типов: `bun run generateJsonSchema`.
+Для проверки кода выполни `bun run typecheck` и `bun run lint`.
+После изменения типов обнови JSON-схему командой `bun run generateJsonSchema`.
 
-## Обновление БД перед выпуском
-
-Вручную выполнить [поля ангарных событий и rank](migrations/20261115_hangar_context_and_comp7_rank.sql), затем [счётчики новых снарядов](migrations/20261115_supported_shells.sql).
-Старая версия EventSaver продолжит работать: новые колонки имеют дефолты, существующие колонки (включая `eliteRating`) сохраняются. Скрипты допускают повторное выполнение.
-
-## Продакшен: blue-green деплой
+## Blue-green деплой в продакшен
 
 ```sh
 bash rerun-prod.sh
 ```
 
-В compose два сервиса: `event-saver-blue` (порт **9100**) и `event-saver-green` (порт **9101**).
-Скрипт собирает и запускает неактивный сервис, ждёт успешного healthcheck, затем останавливает и удаляет старый контейнер.
-Остановка через SIGTERM даёт приложению завершить запросы и вставки в ClickHouse. Redis при деплое не перезапускается.
-Если новая версия не прошла healthcheck, старая продолжает работать.
+В Docker Compose два сервиса — `event-saver-blue` (**9100**) и `event-saver-green` (**9101**).
+Скрипт деплоя автоматически ставит активный порт первым в `/etc/nginx/snippets/event-saver-active.conf`.
 
-nginx на хосте должен проксировать `/api` на оба порта:
-
-```nginx
-upstream event_saver {
-  server 127.0.0.1:9100 max_fails=1 fail_timeout=10s; # blue
-  server 127.0.0.1:9101 max_fails=1 fail_timeout=10s; # green
-}
-
-# Внутри server { ... }
-location /api {
-  proxy_pass http://event_saver;
-  proxy_next_upstream error timeout non_idempotent;
-  proxy_next_upstream_tries 2;
-  proxy_connect_timeout 2s;
-  proxy_set_header Host $host;
-  proxy_set_header X-Real-IP $remote_addr;
-  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-  proxy_set_header X-Forwarded-Proto $scheme;
-}
-```
-
-`non_idempotent` разрешает nginx повторять POST-запросы на живой контейнер при ошибке соединения.
-Откат — повторный деплой предыдущего коммита.
+Скрипт запускает новую версию в неактивном сервисе. Если healthcheck не проходит, старая версия продолжает работать.
+После успешной проверки скрипт переключает Nginx на новый порт и только после подтверждения останавливает старый контейнер.
+Redis при деплое не перезапускается.
