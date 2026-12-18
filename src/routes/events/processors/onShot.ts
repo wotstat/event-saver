@@ -7,7 +7,7 @@ import { uuid } from '@/utils/uuid'
 import { logger } from '@/logger'
 
 export default function process(battleUUID: string, e: unknown) {
-  if (!isValidEvent(onShotSchema, e)) return
+  if (!isValidEvent(onShotSchema, e)) return null
 
   const gravity = -e.acceleration.y
 
@@ -42,9 +42,9 @@ export default function process(battleUUID: string, e: unknown) {
     logger.warn({ error, event: JSON.stringify(e) }, 'Error calculating server ballistic')
   }
 
-  if (clientBallistic === null || serverBallistic === null) return
+  if (clientBallistic === null || serverBallistic === null) return null
 
-  insertNow('Event_OnShot', {
+  return insertNow('Event_OnShot', {
     id: uuid(),
     onBattleStartId: battleUUID,
     dateTime: now(),

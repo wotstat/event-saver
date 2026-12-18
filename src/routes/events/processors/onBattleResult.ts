@@ -42,7 +42,7 @@ function unwrapPersonalMissions(result: OnBattleResult['result']) {
 
 const DEDUPLICATION_KEY_TTL = 60 * 60 // 1 hours
 export default async function process(battleUUID: string, e: unknown) {
-  if (!isValidEvent(onBattleResultSchema, e)) return
+  if (!isValidEvent(onBattleResultSchema, e)) return null
 
   const r = e.result
 
@@ -71,16 +71,18 @@ export default async function process(battleUUID: string, e: unknown) {
     ...unwrapServerInfo(e),
   }
 
-  insertNow('Event_OnBattleResult', battleEvent)
+  const primaryInsert = insertNow('Event_OnBattleResult', battleEvent)
 
   const deduplicationKey = `deduplication:OnBattleResult:${e.result.arenaID}`
   try {
     const existing = await redis.exists(deduplicationKey)
     if (!existing) {
       await redis.setex(deduplicationKey, DEDUPLICATION_KEY_TTL, '1')
-      insertNow('DeduplicatedBattleResults', battleEvent)
+      await insertNow('DeduplicatedBattleResults', battleEvent)
     }
   } catch (error) {
     logger.error({ error, battleUUID, deduplicationKey }, 'Failed to deduplicate OnBattleResult in Redis')
   }
+
+  return primaryInsert
 }

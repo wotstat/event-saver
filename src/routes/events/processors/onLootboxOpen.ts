@@ -10,7 +10,7 @@ const lootboxCountFixVersion = modVersionParse('1.6.5.2')
 
 export default function process(e: unknown) {
 
-  if (!isValidEvent(onLootboxOpenSchema, e)) return
+  if (!isValidEvent(onLootboxOpenSchema, e)) return null
 
   //=============================
   // фикс лутбоксов Лесты с 1.47, когда убрали выпадение -1 лутбокса
@@ -30,7 +30,7 @@ export default function process(e: unknown) {
   try { raw = JSON.parse(e.raw) }
   catch (error) { logger.error({ error }, 'Failed to parse raw field') }
 
-  insertNow('Event_OnLootboxOpen', {
+  return insertNow('Event_OnLootboxOpen', {
     id: uuid(),
     dateTime: now(),
 

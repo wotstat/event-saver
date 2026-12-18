@@ -44,3 +44,12 @@ const prettyTransport = pino.transport<PrettyOptions>({
 export const logger = pino({
   errorKey: 'error'
 }, isDevelopment ? prettyTransport : lokiTransport)
+
+export async function closeLogger() {
+  if (isDevelopment) {
+    await new Promise<void>(resolve => logger.flush(() => resolve()))
+  } else {
+    // The Loki transport sends its remaining batch in Writable.final().
+    await new Promise<void>(resolve => lokiTransport.end(resolve))
+  }
+}

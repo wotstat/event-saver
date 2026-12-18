@@ -1,7 +1,7 @@
 
 import { clickhouse } from '@/db/index'
 import { logger } from '@/logger'
-import type { ClickHouseSettings } from '@clickhouse/client'
+import type { ClickHouseSettings, InsertResult } from '@clickhouse/client'
 
 const asyncInsertSettings = {
   async_insert: 1,
@@ -46,9 +46,11 @@ const asyncInsertSettings = {
 //   insertFunc(tableName, data, event)
 // }
 
-export async function insertNow(tableName: string, data: any) {
+export type InsertTask = Promise<InsertResult | null>
+
+export async function insertNow(tableName: string, data: any): InsertTask {
   try {
-    await clickhouse.insert({
+    return await clickhouse.insert({
       table: tableName,
       values: data,
       format: 'JSONEachRow',
@@ -56,5 +58,6 @@ export async function insertNow(tableName: string, data: any) {
     })
   } catch (error) {
     logger.error({ error, table: tableName, data: JSON.stringify(data) }, `Error inserting into ${tableName}: ${(error as Error).message}`)
+    return null
   }
 }

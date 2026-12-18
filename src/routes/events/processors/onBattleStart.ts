@@ -5,7 +5,7 @@ import { type OnBattleStart } from '@/types/events'
 
 
 export default function process(battleUUID: string, e: OnBattleStart) {
-  insertNow('Event_OnBattleStart', {
+  return insertNow('Event_OnBattleStart', {
     id: battleUUID,
     dateTime: now(),
     arenaId: e.arenaID,

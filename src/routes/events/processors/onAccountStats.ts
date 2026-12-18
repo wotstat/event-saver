@@ -7,9 +7,9 @@ import { uuid } from '@/utils/uuid'
 
 export default function process(e: unknown) {
 
-  if (!isValidEvent(onAccountStatsSchema, e)) return
+  if (!isValidEvent(onAccountStatsSchema, e)) return null
 
-  insertNow('Event_OnAccountStats', {
+  return insertNow('Event_OnAccountStats', {
     id: uuid(),
     dateTime: now(),
 

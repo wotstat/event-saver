@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
+import { backgroundTasks } from '@/utils/backgroundTasks'
+import type { InsertTask } from './insert'
 
-import type { OnBattleResult as BattleResultEvent, OnShot as ShotEvent } from '@/types/events'
 import OnBattleResult from './processors/onBattleResult'
 import OnBattleStart from './processors/onBattleStart'
 import OnShot from './processors/onShot'
@@ -25,11 +26,14 @@ const EVENT_DEDUPLICATION_TTL = 60 * 3 // 3 minutes
 
 const router = new Hono()
 
+// Every processor must return the insert promise or explicitly skip the event.
+type EventProcessor = (...args: never[]) => InsertTask | null
+
 const supportedEvents = {
   'OnBattleStart': OnBattleStart,
   'OnBattleResult': OnBattleResult,
   'OnShot': OnShot
-}
+} satisfies Record<string, EventProcessor>
 
 const supportedHangarEvents = {
   'OnLootboxOpen': OnLootboxOpen,
@@ -37,15 +41,18 @@ const supportedHangarEvents = {
   'OnMoeInfo': OnMoeInfo,
   'OnComp7Info': OnComp7Info,
   'OnAccountStats': OnAccountStats,
-}
+} satisfies Record<string, EventProcessor>
 
-async function processEvent(eventName: string, event: { token: string }) {
+// Client disconnects can leave a handler running after server.stop() resolves.
+router.use((_, next) => backgroundTasks.track(next()))
+
+function processEvent(eventName: string, event: { token: string }) {
   if (eventName in supportedEvents) {
     const token = event.token
     try {
       const data = verify(token)
       if ('id' in data && typeof data.id === 'string')
-        supportedEvents[eventName as keyof typeof supportedEvents](data.id, event as any)
+        backgroundTasks.run(supportedEvents[eventName as keyof typeof supportedEvents](data.id, event as any))
     } catch (error) {
       logger.warn({ error, eventName }, `JWT verification failed for event ${eventName}`)
     }
@@ -54,9 +61,9 @@ async function processEvent(eventName: string, event: { token: string }) {
   }
 }
 
-async function processHangarEvent(eventName: string, event: unknown) {
+function processHangarEvent(eventName: string, event: unknown) {
   if (eventName in supportedHangarEvents) {
-    supportedHangarEvents[eventName as keyof typeof supportedHangarEvents](event)
+    backgroundTasks.run(supportedHangarEvents[eventName as keyof typeof supportedHangarEvents](event))
   } else {
     logger.error({ eventName }, `Unsupported hangar event: ${eventName}`)
   }
@@ -79,7 +86,7 @@ router.post('/OnBattleStart', async c => {
     const id = uuid()
     const token = sign({ id })
     await redis.setex(cacheKey, lifetime, token)
-    OnBattleStart(id, body)
+    backgroundTasks.run(OnBattleStart(id, body))
     return c.text(token)
   }
 })
@@ -112,8 +119,8 @@ router.post('/send', async c => {
       }
 
       for (const event of body.events) {
-        if (isTokenEvent(event)) await processEvent(event.eventName, event)
-        else await processHangarEvent(event.eventName, event)
+        if (isTokenEvent(event)) processEvent(event.eventName, event)
+        else processHangarEvent(event.eventName, event)
       }
     }
   }

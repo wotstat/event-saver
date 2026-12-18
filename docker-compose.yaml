@@ -27,7 +27,7 @@ x-event-saver: &event-saver
     timeout: 3s
     retries: 20
     start_period: 10s
-  stop_grace_period: 15s
+  stop_grace_period: 150s
 
 services:
   redis:

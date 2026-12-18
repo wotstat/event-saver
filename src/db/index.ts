@@ -1,5 +1,5 @@
 import { logger } from '@/logger'
-import { createClient, type ClickHouseSettings } from '@clickhouse/client'
+import { createClient } from '@clickhouse/client'
 
 const clickhouse = createClient({
   url: process.env.CLICKHOUSE_HOST,
@@ -7,7 +7,7 @@ const clickhouse = createClient({
   password: process.env.CLICKHOUSE_PASSWORD,
   database: process.env.CLICKHOUSE_DATABASE,
   request_timeout: 120000,
-  max_open_connections: 64,
+  max_open_connections: 256,
 })
 
 async function connect(options: { timeout?: number }) {
@@ -17,7 +17,8 @@ async function connect(options: { timeout?: number }) {
   for (let i = 0; i <= timeout; i += delay) {
     try {
       const ping = await clickhouse.query({ query: 'select 1;' })
-      if (ping && ping.query_id) {
+      await ping.text()
+      if (ping.query_id) {
         logger.info('ClickHouse connected')
         return true
       }

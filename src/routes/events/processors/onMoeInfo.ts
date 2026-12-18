@@ -7,11 +7,11 @@ import { uuid } from '@/utils/uuid'
 
 export default function process(e: unknown) {
 
-  if (!isValidEvent(onMoeInfoSchema, e)) return
+  if (!isValidEvent(onMoeInfoSchema, e)) return null
 
   const [p0, p20, p40, p55, p65, p75, p85, p95, p100] = e.moeDistribution
 
-  insertNow('Event_OnMoeInfo', {
+  return insertNow('Event_OnMoeInfo', {
     id: uuid(),
     dateTime: now(),
 

@@ -2,9 +2,10 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 
 import routes from './routes'
-import { connect as clickhouseConnect } from './db/index'
+import { backgroundTasks } from './utils/backgroundTasks'
+import { clickhouse, connect as clickhouseConnect } from './db/index'
 import { redis } from './redis/index'
-import { logger, connect as loggerConnect } from './logger'
+import { logger, connect as loggerConnect, closeLogger } from './logger'
 
 
 const hono = new Hono()
@@ -46,19 +47,26 @@ async function shutdown(signal: string) {
   if (shuttingDown) return
   shuttingDown = true
 
-  logger.info(`${signal} received, draining requests...`)
+  // Allow a full ClickHouse request (120s) and leave headroom before Docker's SIGKILL.
+  const started = Date.now()
+  setTimeout(() => {
+    console.error('Shutdown timed out', { requests: server.pendingRequests, pendingTasks: backgroundTasks.count() })
+    process.exit(1)
+  }, 135_000)
 
-  // перестаём принимать новые соединения и дожидаемся in-flight запросов,
-  // но не дольше 8 секунд (docker пришлёт SIGKILL через stop_grace_period)
-  await Promise.race([
-    server.stop(),
-    new Promise(resolve => setTimeout(resolve, 8000)),
-  ])
-
-  // даём завершиться fire-and-forget вставкам в ClickHouse
-  await new Promise(resolve => setTimeout(resolve, 2000))
-  await new Promise(resolve => logger.flush(() => resolve(true)))
-  process.exit(0)
+  try {
+    logger.info({ signal, requests: server.pendingRequests, pendingTasks: backgroundTasks.count() }, 'Shutting down')
+    await server.stop()
+    await backgroundTasks.drain()
+    redis.close()
+    await clickhouse.close()
+    logger.info({ durationMs: Date.now() - started }, 'Event processing finished')
+    await closeLogger()
+    process.exit(0)
+  } catch (error) {
+    console.error('Shutdown failed', error)
+    process.exit(1)
+  }
 }
 
 process.on('SIGTERM', () => shutdown('SIGTERM'))

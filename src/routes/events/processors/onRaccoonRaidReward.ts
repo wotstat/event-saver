@@ -4,7 +4,7 @@ import { insertNow } from '../insert'
 import { mapSessionMeta, secToMs, unwrapEvent, unwrapPlayerInfo, unwrapServerInfo } from './utils'
 
 export default function process(event: unknown) {
-  if (!isValidEvent(onRaccoonRaidRewardSchema, event)) return
+  if (!isValidEvent(onRaccoonRaidRewardSchema, event)) return null
 
   const { slots, parsed, startTime } = event
   const startedAt = new Date(secToMs(startTime)).toISOString()

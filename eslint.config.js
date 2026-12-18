@@ -22,4 +22,14 @@ export default defineConfig([
       semi: ['warn', 'never']
     },
   },
+  {
+    files: ['src/routes/events/processors/**/*.ts'],
+    rules: {
+      // The return type alone cannot detect an untracked second insert.
+      'no-restricted-syntax': ['error', {
+        selector: 'ExpressionStatement > CallExpression[callee.name="insertNow"]',
+        message: 'Return or await insertNow() so shutdown waits for the insert.',
+      }],
+    },
+  },
 ])

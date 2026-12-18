@@ -101,8 +101,15 @@ done
 pending=0
 
 if [[ -n "$ACTIVE" ]]; then
-  # SIGTERM lets Bun finish in-flight requests and flush queued inserts.
+  # Compose waits for Bun to drain accepted events within stop_grace_period.
+  old_id=$("${COMPOSE[@]}" ps -q "$ACTIVE")
   "${COMPOSE[@]}" stop "$ACTIVE"
+  if [[ -n "$old_id" ]]; then
+    code=$(docker inspect --format '{{.State.ExitCode}}' "$old_id")
+    if [[ "$code" != 0 ]]; then
+      echo "Warning: $ACTIVE exited with code $code. Some events may be missing." >&2
+    fi
+  fi
   "${COMPOSE[@]}" rm -f "$ACTIVE"
 fi
 "${COMPOSE[@]}" up -d --no-recreate --remove-orphans redis "$IDLE"
